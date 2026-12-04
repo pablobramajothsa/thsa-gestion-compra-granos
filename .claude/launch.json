@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "compras-granos",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--max-old-space-size=8192", "server/server.js"],
+      "port": 3010
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+/* Ajustes propios de Gestión de Compras de Granos sobre th-app.css */
+
+.gc-desc { margin: 0 0 16px; color: var(--gris-oscuro); max-width: 900px; }
+
+.gc-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.gc-tile { display: block; text-decoration: none; color: inherit; transition: border-color .15s, box-shadow .15s; }
+.gc-tile:hover, .gc-tile:focus-visible { border-color: var(--verde-principal); box-shadow: 0 2px 10px rgba(0, 0, 0, .06); }
+.gc-tile__count { font-size: 26px; font-weight: 700; color: var(--verde-principal); font-variant-numeric: tabular-nums; }
+.gc-tile__title { font-weight: 600; color: var(--texto-titulo); margin-top: 2px; }
+.gc-tile__desc { color: var(--gris-oscuro); font-size: 12px; margin-top: 4px; }
+
+.gc-kpi-sm { font-size: 18px; }
+
+.gc-filtros { margin: 16px 0; }
+.gc-filtros .th-toolbar { flex-wrap: wrap; }
+.gc-buscar { min-width: 260px; }
+
+.gc-table th[data-col] { cursor: pointer; user-select: none; white-space: nowrap; }
+.gc-table th[aria-sort="ascending"]::after { content: ' ▲'; font-size: 9px; }
+.gc-table th[aria-sort="descending"]::after { content: ' ▼'; font-size: 9px; }
+.gc-table td { white-space: nowrap; }
+.gc-table tfoot td { font-weight: 700; border-top: 2px solid var(--verde-principal); background: var(--superficie-tenue); }
+
+.gc-notas { margin-top: 16px; align-items: flex-start; }
+
+.th-chip--error { background: color-mix(in srgb, var(--rojo) 14%, white); color: #9b2c1b; border-color: color-mix(in srgb, var(--rojo) 40%, white); }
+
+/* Resumen por estado (tablas chicas de QlikView) */
+.gc-resumen { margin-bottom: 16px; max-width: 720px; }
+.gc-resumen__titulo { font-size: 14px; font-weight: 600; margin: 0 0 10px; color: var(--texto-titulo); }
+.gc-resumen__tabla { width: 100%; }
