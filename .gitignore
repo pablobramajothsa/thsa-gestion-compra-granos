@@ -12,3 +12,5 @@ Thumbs.db
 
 # Exports de QlikView (-prj): quedan en la carpeta de SharePoint, no en el repo
 *-PRJ/
+logs/
+iniciar.cmd

@@ -69,6 +69,35 @@ Variables de `.env`: `ORACLE_CONNECT` y las credenciales cifradas; opcionales `O
 `ORIGEN_DATOS`, `HOST`, `PORT`, `REFRESCO_MINUTOS`, `INTERFACES`, `INTERFACES_GCG` y las rutas de
 QVD (`QVD_*`, solo para comparar o con `ORIGEN_DATOS=qvd`).
 
+## Instalación en el servidor
+
+`instalar-servidor.ps1` (en la raíz del repo) descarga el código desde git y deja la app
+corriendo como tarea programada que arranca con Windows y se reinicia si se cae. Se corre en el
+servidor, en PowerShell **como administrador**:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File instalar-servidor.ps1 -RepoUrl <url del repo> -Cuenta DOMINIO\cuenta_servicio -AbrirFirewall
+```
+
+Qué hace: verifica git, Node.js 20+ y el cliente Oracle 64 bits; clona (o actualiza) en
+`C:\Apps\gestion-compras-granos`; corre `npm ci`; crea `server\.env` con permisos restringidos;
+pide usuario y contraseña de Oracle y los cifra con DPAPI ámbito Maquina; prueba la conexión;
+registra la tarea "Gestion Compras de Granos"; la arranca y espera a que responda.
+
+- **Actualizar:** volver a correr el mismo comando (con los mismos parámetros). Trae lo último de
+  la rama, reinstala dependencias y reinicia; no toca el `.env` ni las credenciales.
+- **Cambiar credenciales de Oracle:** agregar `-RecargarCredenciales`.
+- **Cuenta del servicio (`-Cuenta`):** debe poder leer `\\SRV-QV\D-QV\QLIKVIEW\APPS\INTERFACES`
+  (planillas Excel) y tener el derecho "Iniciar sesión como proceso por lotes". Sin `-Cuenta`
+  corre como SYSTEM.
+- **Otros parámetros:** `-Rama`, `-Destino`, `-Puerto` (3010), `-Escucha` (0.0.0.0),
+  `-OracleConnect`, `-OracleClientDir`, `-MemoriaMB` (8192), `-InstalarPrerequisitos` (instala
+  Git y Node.js LTS con winget si faltan).
+- Logs en `C:\Apps\gestion-compras-granos\logs`, un archivo por arranque.
+- El servidor necesita ~4 GB de memoria libre durante cada cálculo.
+- La app todavía no pide usuario: con `-Escucha 0.0.0.0` cualquiera en la red que llegue al
+  puerto ve los reportes. Restringir con el firewall hasta que se agregue el acceso con SSO.
+
 ## Arquitectura
 
 ```
