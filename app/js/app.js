@@ -167,11 +167,11 @@ async function vistaEstado() {
       <div class="th-kpi"><div class="th-kpi__label">Tablas calculadas</div><div class="th-kpi__value">${e.tablas ? Object.keys(e.tablas).length : 0}</div></div>
     </div>
     ${u && !u.ok ? `<div class="th-alert th-alert--error" role="alert">${esc(u.error)}</div>` : ''}
-    <h2 class="th-section-title">QVD leídos</h2>
+    <h2 class="th-section-title">Fuentes leídas</h2>
     <div class="th-table-wrap"><table class="th-table">
-      <thead><tr><th>Archivo</th><th class="num">Registros</th><th class="num">Campos</th><th>Modificado</th><th class="num">Lectura</th></tr></thead>
+      <thead><tr><th>Fuente</th><th>Origen</th><th class="num">Registros</th><th class="num">Campos</th><th>Leído / modificado</th><th class="num">Lectura</th></tr></thead>
       <tbody>${(u ? u.lecturas : [])
-        .map((l) => `<tr><td>${esc(l.ref)}</td><td class="num">${fmtNum.format(l.registros)}</td><td class="num">${l.campos}</td><td>${fmtFechaHora(l.modificado)}</td><td class="num">${fmtNum.format(l.ms)} ms</td></tr>`)
+        .map((l) => `<tr><td>${esc(l.ref)}${l.objeto ? `<br><small class="gc-sub">${esc(l.objeto)}</small>` : ''}</td><td><span class="th-status th-status--${l.origen === 'oracle' ? 'ok' : l.origen === 'qvd' ? 'aviso' : 'neutro'}">${esc(l.origen === 'oracle' ? 'Oracle ALG' : l.origen === 'qvd' ? 'QVD' : 'Excel')}</span></td><td class="num">${fmtNum.format(l.registros)}</td><td class="num">${l.campos}</td><td>${fmtFechaHora(l.modificado)}</td><td class="num">${fmtNum.format(l.ms)} ms</td></tr>`)
         .join('')}</tbody></table></div>
     <h2 class="th-section-title">Tablas resultantes</h2>
     <div class="th-table-wrap"><table class="th-table">

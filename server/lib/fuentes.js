@@ -1,9 +1,17 @@
 // Acceso a los QVD de origen. Resuelve las carpetas del script de QlikView
-// (vBase, vTrf, vStore) desde el .env y cachea cada lectura por fecha de modificación.
+// (vBase, vTrf, vStore) desde el .env. Con credenciales de Oracle, lee de la base ALG.
 
 import path from 'node:path';
 import { stat, readFile } from 'node:fs/promises';
 import { readQvd, qvdInfo } from './qvd.js';
+import { consultar, oracleConfigurado } from './oracle.js';
+import { ORIGENES, sqlDe } from './origenes.js';
+
+/** 'oracle' (por defecto si hay credenciales) o 'qvd' (forzado con ORIGEN_DATOS=qvd). */
+export function origenDatos() {
+  if ((process.env.ORIGEN_DATOS || '').toLowerCase() === 'qvd') return 'qvd';
+  return oracleConfigurado() ? 'oracle' : 'qvd';
+}
 
 // Equivalencias con las variables del script de QlikView:
 //   base = vBase / vData, common = vTrf (Main 23), store = vStore / vTransform,
@@ -39,32 +47,42 @@ export function ruta(ref) {
   return path.join(dir, archivo);
 }
 
-const cache = new Map(); // clave: ruta|campos → { mtime, rows }. Vive solo durante un cálculo.
+const cache = new Map(); // clave: origen|ref|campos → { rows }. Vive solo durante un cálculo.
 export const lecturas = []; // registro de la última carga (para la pantalla de estado)
 
 /**
- * Lee un QVD (con cache por mtime).
- * @param {string} ref  'base:ARCHIVO.QVD' | 'common:...' | 'store:...'
+ * Lee una fuente del modelo. Con origen Oracle, consulta la vista/tabla equivalente
+ * (lib/origenes.js); si la fuente no tiene equivalente, o el origen es 'qvd', lee el QVD.
+ * @param {string} ref  'base:ARCHIVO.QVD' | 'common:...' | 'ext:...'
  * @param {string[]} [fields]  campos a leer (todos si se omite)
  * @param {Record<string,string>} [rename]
  */
 export async function qvd(ref, fields, rename) {
-  const p = ruta(ref);
-  const s = await stat(p);
-  const key = p + '|' + (fields ? fields.join(',') : '*') + '|' + JSON.stringify(rename || {});
+  const usarOracle = origenDatos() === 'oracle' && ORIGENES[ref];
+  const key = (usarOracle ? 'ora:' : 'qvd:') + ref + '|' + (fields ? fields.join(',') : '*') + '|' + JSON.stringify(rename || {});
   const hit = cache.get(key);
-  if (hit && hit.mtime === s.mtimeMs) return hit.rows; // compartidas: no mutar
+  if (hit) return hit.rows; // compartidas: no mutar
   const t0 = Date.now();
-  const { header, rows } = await readQvd(p, { fields, rename });
-  cache.set(key, { mtime: s.mtimeMs, rows });
-  lecturas.push({
-    ref,
-    registros: header.noOfRecords,
-    campos: fields ? fields.length : header.fields.length,
-    ms: Date.now() - t0,
-    modificado: s.mtime.toISOString(),
-    creadoQlik: header.createUtcTime,
-  });
+  let rows;
+  if (usarOracle) {
+    const sql = sqlDe(ref, fields);
+    rows = await consultar(sql);
+    if (rename && Object.keys(rename).length) {
+      rows = rows.map((r) => {
+        const o = {};
+        for (const [k, v] of Object.entries(r)) o[rename[k] || k] = v;
+        return o;
+      });
+    }
+    lecturas.push({ ref, origen: 'oracle', objeto: ORIGENES[ref].desde.trim().startsWith('(') ? 'consulta' : ORIGENES[ref].desde, registros: rows.length, campos: rows[0] ? Object.keys(rows[0]).length : (fields || []).length, ms: Date.now() - t0, modificado: new Date().toISOString() });
+  } else {
+    const p = ruta(ref);
+    const s = await stat(p);
+    const r = await readQvd(p, { fields, rename });
+    rows = r.rows;
+    lecturas.push({ ref, origen: 'qvd', registros: r.header.noOfRecords, campos: fields ? fields.length : r.header.fields.length, ms: Date.now() - t0, modificado: s.mtime.toISOString(), creadoQlik: r.header.createUtcTime });
+  }
+  cache.set(key, { rows });
   return rows; // compartidas: el modelo nunca muta filas de origen
 }
 
@@ -92,7 +110,7 @@ export async function excel(ref, hoja) {
   const wb = XLSX.read(buf, { type: 'buffer', cellDates: false });
   const nombre = hoja && wb.SheetNames.includes(hoja) ? hoja : wb.SheetNames[0];
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[nombre], { defval: null, raw: true });
-  lecturas.push({ ref, registros: rows.length, campos: rows[0] ? Object.keys(rows[0]).length : 0, ms: Date.now() - t0, modificado: s.mtime.toISOString() });
+  lecturas.push({ ref, origen: 'excel', registros: rows.length, campos: rows[0] ? Object.keys(rows[0]).length : 0, ms: Date.now() - t0, modificado: s.mtime.toISOString() });
   return rows;
 }
 

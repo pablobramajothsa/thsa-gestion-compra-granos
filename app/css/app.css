@@ -34,3 +34,5 @@
 .gc-resumen { margin-bottom: 16px; max-width: 720px; }
 .gc-resumen__titulo { font-size: 14px; font-weight: 600; margin: 0 0 10px; color: var(--texto-titulo); }
 .gc-resumen__tabla { width: 100%; }
+
+.gc-sub { color: var(--gris-oscuro); font-size: 11px; }

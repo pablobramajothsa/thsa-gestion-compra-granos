@@ -1,12 +1,13 @@
 // Servidor de Gestión de Compras de Granos: sirve la app (../app) y la API de reportes.
 
-import 'dotenv/config';
+import './lib/env.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import compression from 'compression';
 import { refrescar, getEstado, getTabla } from './lib/motor.js';
+import { origenDatos } from './lib/fuentes.js';
 import { REPORTES, vistaReporte, filasReporte } from './reportes/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -28,7 +29,7 @@ app.use(
 app.use(compression());
 app.use(express.json());
 
-app.get('/api/estado', (_req, res) => res.json(getEstado()));
+app.get('/api/estado', (_req, res) => res.json({ ...getEstado(), origen: origenDatos() }));
 
 app.post('/api/refrescar', async (_req, res) => {
   const r = await refrescar();

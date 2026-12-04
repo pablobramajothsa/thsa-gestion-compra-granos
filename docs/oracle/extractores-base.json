@@ -1,0 +1,155 @@
+[
+ {
+  "documento": "\\\\SRV-QV\\D-QV\\QLIKVIEW\\APPS\\COMMON\\Extract\\_base\\EXTRANET.CUENTAS.qvw",
+  "sql": [
+   "NOCONCATENATE\r\nEXTRANET_CUENTAS:\r\nLOAD ID,\r\n    TipoCuenta,\r\n    CodigoCuenta,\r\n    Nombre,\r\n    CUIT,\r\n    Visibilidad,\r\n    ZonaId,\r\n    EsComercial,\r\n    CategoriaCuentaID,\r\n    ComercialID,\r\n    PermiteFirmaDigital;SQL SELECT *\r\nFROM DBExtranetTomas.dbo.Cuentas",
+   "SQL SELECT *\r\nFROM DBExtranetTomas.dbo.Cuentas"
+  ],
+  "store": [
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\_Extranet\\DATA_EXTRANET_CUENTAS.QVD"
+  ],
+  "lee": []
+ },
+ {
+  "documento": "\\\\SRV-QV\\D-QV\\QLIKVIEW\\APPS\\COMMON\\Extract\\_base\\EXTRANET.REC_CIRCUITOS.qvw",
+  "sql": [
+   "NOCONCATENATE\r\nREC_CIRCUITOS:\r\nLOAD ID,\r\n    Descripcion,\r\n    DiasNotificacionReclamoInactivo,\r\n    DiasCierreReclamoInactivo,\r\n    NotificaResponsable,\r\n    NotificaRolInvolucradoID,\r\n    NotificaRolID,\r\n    RolReclamanteID;SQL SELECT *\r\nFROM DBExtranetTomas.dbo.\"rec_Circuitos\"",
+   "SQL SELECT *\r\nFROM DBExtranetTomas.dbo.\"rec_Circuitos\""
+  ],
+  "store": [
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\Acopio\\Control de Reclamos\\REC_CIRCUITOS.QVD"
+  ],
+  "lee": []
+ },
+ {
+  "documento": "\\\\SRV-QV\\D-QV\\QLIKVIEW\\APPS\\COMMON\\Extract\\_base\\EXTRANET.REC_ESTADOS_RECLAMO.qvw",
+  "sql": [
+   "NOCONCATENATE\r\nESTADOS_RECLAMO:\r\nLOAD ID,\r\n    Descripcion;SQL SELECT *\r\nFROM DBExtranetTomas.dbo.\"rec_EstadosReclamo\"",
+   "SQL SELECT *\r\nFROM DBExtranetTomas.dbo.\"rec_EstadosReclamo\""
+  ],
+  "store": [
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\Acopio\\Control de Reclamos\\ESTADOS_RECLAMO.QVD"
+  ],
+  "lee": []
+ },
+ {
+  "documento": "\\\\SRV-QV\\D-QV\\QLIKVIEW\\APPS\\COMMON\\Extract\\_base\\EXTRANET.REC_MOTIVOS_RECLAMO.qvw",
+  "sql": [
+   "NOCONCATENATE\r\nMOTIVOS_RECLAMO:\r\nLOAD ID,\r\n    Descripcion,\r\n    CircuitoID;SQL SELECT *\r\nFROM DBExtranetTomas.dbo.\"rec_MotivosReclamo\"",
+   "SQL SELECT *\r\nFROM DBExtranetTomas.dbo.\"rec_MotivosReclamo\""
+  ],
+  "store": [
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\Acopio\\Control de Reclamos\\MOTIVOS_RECLAMO.QVD"
+  ],
+  "lee": []
+ },
+ {
+  "documento": "\\\\SRV-QV\\D-QV\\QLIKVIEW\\APPS\\COMMON\\Extract\\_base\\EXTRANET.REC_RECLAMOS.qvw",
+  "sql": [
+   "NOCONCATENATE\r\nRECLAMOS_EXTRANET:\r\nLOAD ID,\r\n    FechaHoraCreacion,\r\n    MotivoReclamoID,\r\n    Descripcion,\r\n    UsuarioID,\r\n    CircuitoID,\r\n    CuentaID,\r\n    EstadoReclamoID,\r\n    Responsable,\r\n    Finalizado,\r\n    Puntuacion,\r\n    Comentario,\r\n    FechaUltimoCambioEstado,\r\n    InactividadNotificada,\r\n    FechaFinalizado,\r\n    FechaCierreInactividad;SQL SELECT *\r\nFROM DBExtranetTomas.dbo.\"rec_Reclamos\"",
+   "SQL SELECT *\r\nFROM DBExtranetTomas.dbo.\"rec_Reclamos\"",
+   "rec_ReclamoNotas:\r\nSQL SELECT *\r\nFROM DBExtranetTomas.dbo.\"rec_ReclamoNotas\""
+  ],
+  "store": [
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\Acopio\\Control de Reclamos\\DATA_RECLAMOS_EXTRANET.QVD",
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\Acopio\\Control de Reclamos\\DATA_rec_ReclamoNotas.qvd"
+  ],
+  "lee": []
+ },
+ {
+  "documento": "\\\\SRV-QV\\D-QV\\QLIKVIEW\\APPS\\COMMON\\Extract\\_base\\EXTRANET.USUARIOS.qvw",
+  "sql": [
+   "SQL SELECT *\r\nFROM DBExtranetTomas.dbo.Usuarios"
+  ],
+  "store": [
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\_Extranet\\DATA_EXTRANET_USUARIOS.QVD"
+  ],
+  "lee": []
+ },
+ {
+  "documento": "\\\\SRV-QV\\D-QV\\QLIKVIEW\\APPS\\COMMON\\Extract\\_base\\LOGISTICA.WILLIAMSDISCHARGE_V9.qvw",
+  "sql": [
+   "williamsDischarge_v9:\r\nSQL SELECT *\r\nFROM logistica.`williamsDischarge_v9`"
+  ],
+  "store": [],
+  "lee": [
+   "{STORE - [D:\\QlikView\\Apps\\Common\\Data\\_base\\MySQL\\logistica\\WILLIAMSDISCHARGE_V9.QVD]}"
+  ]
+ },
+ {
+  "documento": "\\\\SRV-QV\\D-QV\\QLIKVIEW\\APPS\\COMMON\\Extract\\_base\\SYSADMIN.ENTIDADES.qvw",
+  "sql": [
+   "ENTIDADES:\r\nSQL\r\n\tSELECT\r\n\t\tE.*\r\n\tFROM\r\n\t\tSYSADMIN.ENTIDADES E\r\n\tORDER BY\r\n\t\tE.ENT_TIPO_ENTIDAD ASC,\r\n\t\tE.ENT_CODIGO ASC"
+  ],
+  "store": [],
+  "lee": [
+   "{STORE - [\\\\SRV-QV\\D-QV\\QlikView\\Apps\\Common\\Data\\_base\\ENTIDADES.QVD] (QVD)}"
+  ]
+ },
+ {
+  "documento": "\\\\SRV-QV\\D-QV\\QLIKVIEW\\APPS\\COMMON\\Extract\\_base\\_SDP.Indicadores_IT.qvw",
+  "sql": [
+   "LOAD \r\n\t\"requesttypeid\",\r\n\t\"name\",\r\n\t\"description\"\t\tAS REQTYDEF_description,\r\n\t\"colorcode\",\r\n\t\"isdeleted\",\r\n\t\"helpdeskid\"\t\tAS REQTYDEF_helpdeskid\r\n    ;SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"requesttypedefinition\"",
+   "LOAD \r\n\t\"slaid\",\r\n\t\"slaname\",\r\n\t\"from_date\",\r\n\t\"to_date\",\r\n\t\"expirystatus\",\r\n\t\"duebydays\",\r\n\t\"duebyhours\",\r\n\t\"duebyminutes\",\r\n\t\"overrideoh\",\r\n\t\"overrideholidays\",\r\n\t\"overrideweekends\",\r\n\t\"comments\"\t\t\tAS SLADEF_comments,\r\n\t\"orderid\"\t\t\tAS SLADEF_orderid,\r\n\t\"siteid\"\t\t\tAS SLADEF_siteid,\r\n\t\"isdeleted\"\t\t\tAS SLADEF_isdeleted,\r\n\t\"isservicesla\",\r\n\t\"is_fr_enabled\",\r\n\t\"fr_duebydays\",\r\n\t\"fr_duebyhours\",\r\n\t\"fr_duebyminutes\",\r\n\t\"helpdeskid\"\t\tAS SLADEF_helpdeskid,\r\n\t\"is_ola_configured\"\r\n    ;SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"sladefinition\"",
+   "LOAD \r\n\t\"user_id\",\r\n\t\"first_name\",\r\n\t\"middle_name\",\r\n\t\"last_name\",\r\n\t\"createdtime\"\t\tAS USER_createdtime, \t\r\n\t\"description\" \t\tAS USER_description\r\n    ;SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"aaauser\"",
+   "LOAD \"categoryid\",\r\n    \"categoryname\",\r\n    \"categorydescription\",\r\n    //\"isdeleted\",\r\n    //\"helpdeskid\"\r\n    ;SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"categorydefinition\"",
+   "LOAD \"queueid\",\r\n    \"queuename\",\r\n    \"queuedescription\",\r\n    \"siteid\" as queuesiteid,\r\n    \"sendername\",\r\n    \"replyaddress\",\r\n    \"ciid\" as queueciid,\r\n    \"isdeleted\" as queueisdeleted,\r\n    \"helpdeskid\" as queuehelpdeskid;SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"queuedefinition\"",
+   "LOAD \"statusid\",\r\n    \"statusname\",\r\n    \"ispending\",\r\n    \"statusstopclock\",\r\n    \"statusdescription\",\r\n    //\"isdeleted\",\r\n    \"internalname\",\r\n    \"statuscolor\",\r\n    //\"helpdeskid\"\r\n    ;SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"statusdefinition\"",
+   "LOAD \"subcategoryid\",\r\n    //\"categoryid\",\r\n    \"name\" as subcatname,\r\n    \"description\" as SubCatDesc,\r\n    //\"isdeleted\"\r\n    ;SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"subcategorydefinition\"",
+   "LOAD \"technicianid\",\r\n    \"status\",\r\n    \"comments\",\r\n    \"executedtime\",\r\n    ;SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"technicianstatus\"",
+   "LOAD \"workorderid\",\r\n    \"categoryid\",\r\n    \"subcategoryid\",\r\n    \"itemid\",\r\n    \"ownerid\",\r\n    \"assignedtime\",\r\n    \"statusid\",\r\n    \"priorityid\",\r\n    \"levelid\",\r\n    \"isoverdue\",\r\n    \"isescalated\",\r\n    \"isread\",\r\n    \"shownotestotech\",\r\n    \"notificationstatus\",\r\n    \"unrepliedcount\",\r\n    \"reqapproval\",\r\n    \"appr_statusid\",\r\n    \"impactid\",\r\n    \"impactdetails\",\r\n    \"urgencyid\",\r\n    \"requesttypeid\",\r\n    \"reopened\",\r\n    \"closeaccepted\",\r\n    \"close_comments\",\r\n    \"hasattachment\",\r\n    \"is_fr_overdue\",\r\n    \"haslinkedrequest\",\r\n    \"linkcomments\",\r\n    \"linkedworkorderid\",\r\n    \"closurecodeid\",\r\n    \"closurecomments\",\r\n    \"email_cc\",\r\n    \"editorid\",\r\n    \"editing_status\",\r\n    \"last_tech_update\",\r\n    \"isfcr\",\r\n    \"req_chat_type\",\r\n    \"ola_status\",\r\n    \"is_cancel_requested\",\r\n    \"cancel_requested_by\",\r\n    \"cancel_requested_reason\",\r\n    \"cancel_requested_time\",\r\n    \"slaviolatedtechnician\",\r\n    \"slaviolatedgroup\";SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"workorderstates\"",
+   "LOAD \"workorderid\",\r\n    \"queueid\"\r\n    //\"createdtime\",\r\n    //\"isescalated\"\r\n    ;SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"workorder_queue\"",
+   "LOAD \"workorderid\",\r\n    \"udf_char1\",\r\n    \"udf_char2\",\r\n    \"udf_char3\",\r\n    \"udf_char4\",\r\n    \"udf_date1\",\r\n    \"udf_char5\",\r\n    \"udf_char6\";SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"workorder_fields\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"aaauser\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"categorydefinition\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"portaltechnicians\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"queuedefinition\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"requesttypedefinition\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"sduser\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"sladefinition\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"statusdefinition\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"subcategorydefinition\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"technicianstatus\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"workorder\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"workorder_fields\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"workorder_queue\"",
+   "SQL SELECT *\r\nFROM \"servicedesk\".\"public\".\"workorderstates\""
+  ],
+  "store": [
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\_SDP\\SDP_CATEGORYDEFINITION.QVD",
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\_SDP\\SDP_PORTALTECHNICIANS.QVD",
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\_SDP\\SDP_QUEUEDEFINITION.QVD",
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\_SDP\\SDP_REQUESTTYPEDEFINITION.QVD",
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\_SDP\\SDP_SLADEFINITION.QVD",
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\_SDP\\SDP_STATUSDEFINITION.QVD",
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\_SDP\\SDP_SUBCATEGORYDEFINITION.QVD",
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\_SDP\\SDP_USERS.QVD",
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\_SDP\\SDP_WORKORDER.QVD",
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\_SDP\\SDP_WORKORDERSTATES.QVD",
+   "\\\\srv-qv\\d-qv\\QlikView\\Apps\\Common\\Data\\_SDP\\SDP_WORKORDER_QUEUE.QVD"
+  ],
+  "lee": []
+ },
+ {
+  "documento": "\\\\SRV-QV\\D-QV\\QLIKVIEW\\APPS\\COMMON\\Extract\\_base\\INCREMENT\\LOGISTICA.WILLIAMSDISCHARGE_V9.qvw",
+  "sql": [
+   "CONCATENATE\r\nSQL\r\n\tSELECT\r\n\t\tS.*\r\n\tFROM\r\n\t\tlogistica.williamsDischarge_v9 S\r\n\tWHERE\r\n\t\tS.id > 5027287\r\n\tORDER BY\r\n\t\tS.id ASC"
+  ],
+  "store": [],
+  "lee": [
+   "{STORE - [\\\\SRV-QV\\D-QV\\QlikView\\Apps\\Common\\Data\\_base\\MySQL\\logistica\\WILLIAMSDISCHARGE_V9.QVD] (QVD)}",
+   "\\\\srv-qv\\d-qv\\qlikview\\apps\\common\\data\\_base\\mysql\\logistica\\williamsdischarge_v9.qvd"
+  ]
+ },
+ {
+  "documento": "\\\\SRV-QV\\D-QV\\QLIKVIEW\\APPS\\COMMON\\Extract\\_base\\INCREMENT\\SYSADMIN.MOVIMIENTOS_PLANTAS_.qvw",
+  "sql": [
+   "MOVIMIENTOS_PLANTAS:\r\nSQL\r\n\tSELECT\r\n\t\tMP.*\r\n\tFROM\r\n\t\tSYSADMIN.MOVIMIENTOS_PLANTAS MP\r\n\twhere mpl_fecha >= to_Date('01/01/2025', 'DD/MM/YYYY')\r\n\t\tORDER BY\r\n\t\tMPL_ID ASC"
+  ],
+  "store": [],
+  "lee": [
+   "{STORE - [\\\\SRV-QV\\D-QV\\QlikView\\Apps\\Common\\Data\\_base\\MOVIMIENTOS_PLANTAS.QVD] (QVD)}",
+   "d:\\qlikview\\apps\\common\\data\\_base\\movimientos_plantas.qvd"
+  ]
+ }
+]

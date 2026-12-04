@@ -1,11 +1,13 @@
 // Corre el modelo completo y lo compara con los QVD que genera QlikView en cada recarga.
 // Uso: npm run validar   (o node --max-old-space-size=8192 scripts/validar.js)
 
-import 'dotenv/config';
+import '../lib/env.js';
 import { construirModelo } from '../modelo/index.js';
-import { qvd } from '../lib/fuentes.js';
+import { qvd, origenDatos, lecturas } from '../lib/fuentes.js';
+import { cerrarOracle } from '../lib/oracle.js';
 import { compararTablas } from './comparar.js';
 
+console.log('Origen de datos:', origenDatos());
 const t0 = Date.now();
 const m = await construirModelo({ log: (p, x) => console.log(((Date.now() - t0) / 1000).toFixed(1) + 's', p, x ? JSON.stringify(x) : '') });
 
@@ -28,3 +30,5 @@ console.log('Estados:', Object.entries(m.Estado_Final.reduce((a, r) => ((a[r.EST
 console.log('Liquidación:', Object.entries(m.CONFIRMACIONES_VENTAS.reduce((a, r) => ((a[r.ESTADO_PENDIENTE_LIQUIDACION] = (a[r.ESTADO_PENDIENTE_LIQUIDACION] || 0) + 1), a), {})));
 console.log('Sin condición:', Object.entries(m.SIN_CONDICION.reduce((a, r) => ((a[r.CON_ESTADO_CONDICION] = (a[r.CON_ESTADO_CONDICION] || 0) + 1), a), {})));
 console.log('tiempo', ((Date.now() - t0) / 1000).toFixed(1), 's · memoria', Math.round(process.memoryUsage().rss / 1e6), 'MB');
+console.log('Lecturas:', lecturas.map((l) => `${l.ref}=${l.origen}`).join(', '));
+await cerrarOracle();
