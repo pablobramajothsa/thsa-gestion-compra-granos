@@ -61,12 +61,12 @@ por teclado (o toma los que haya en el `.env`) y los guarda cifrados con DPAPI d
 `node scripts\probar-oracle.js` verifica la conexión y el acceso a cada vista sin mostrar
 credenciales. Con `ORIGEN_DATOS=qvd` la app vuelve a leer los QVD de QlikView (útil para comparar).
 
-Abrir <http://127.0.0.1:3010>. Al arrancar calcula todo (unos 2 minutos) y después recalcula
+Abrir <http://127.0.0.1:3010>. Al arrancar calcula todo (alrededor de 1 minuto: las consultas a Oracle corren de a 4 en paralelo) y después recalcula
 cada `REFRESCO_MINUTOS` (60 por defecto) o con el botón **Recalcular ahora** de la barra superior.
 Usa hasta ~4 GB de memoria durante el cálculo; el `start` ya reserva 8 GB de heap.
 
 Variables de `.env`: `ORACLE_CONNECT` y las credenciales cifradas; opcionales `ORACLE_CLIENT_DIR`,
-`ORIGEN_DATOS`, `HOST`, `PORT`, `REFRESCO_MINUTOS`, `INTERFACES`, `INTERFACES_GCG` y las rutas de
+`ORACLE_CONSULTAS_PARALELAS` (4), `ORIGEN_DATOS`, `HOST`, `PORT`, `REFRESCO_MINUTOS`, `INTERFACES`, `INTERFACES_GCG` y las rutas de
 QVD (`QVD_*`, solo para comparar o con `ORIGEN_DATOS=qvd`).
 
 ## Instalación en el servidor

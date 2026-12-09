@@ -65,7 +65,10 @@ el linaje; se asume `SELECT <campos usados> FROM SYSADMIN.<TABLA>` (a confirmar 
 `npm run validar` con origen Oracle (04/12/2026): `TICKETS_CONDICIONES` coincide en las 505.892
 filas de QlikView (+16 tickets nuevos); `MAESTRO_CONFIRMACIONES` 537.023 de 537.039 (el resto,
 tickets que recibieron condición después de la recarga de QlikView); `PENDIENTES_FACTURAR_AUX`
-176 de 203 (tickets que cambiaron de estado). Cálculo completo: ~170 s, ~3,5 GB de memoria.
+176 de 203 (tickets que cambiaron de estado). Cálculo completo: ~170 s con las consultas de a una; ~60 s con las consultas en paralelo
+(09/12/2026, `ORACLE_CONSULTAS_PARALELAS=4`), ~4,5 GB de memoria. Las vistas más lentas son
+`VW_TICKETS_SIN_CONDICION` (~40 s, ~380 filas) y `VW_TICKETS_PEND_APLICAR` (~20 s, ~200 filas):
+el tiempo se va en la lógica de la vista, no en traer datos.
 
 Las planillas Excel manuales (observaciones, pendientes de aplicar excluidas) no están en Oracle:
 se siguen leyendo de `INTERFACES` hasta que se reemplacen por un ABM.

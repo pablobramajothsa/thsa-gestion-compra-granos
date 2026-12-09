@@ -4,7 +4,7 @@
 import path from 'node:path';
 import { stat, readFile } from 'node:fs/promises';
 import { readQvd, qvdInfo } from './qvd.js';
-import { consultar, oracleConfigurado } from './oracle.js';
+import { consultar, consultasParalelas, oracleConfigurado } from './oracle.js';
 import { ORIGENES, sqlDe } from './origenes.js';
 
 /** 'oracle' (por defecto si hay credenciales) o 'qvd' (forzado con ORIGEN_DATOS=qvd). */
@@ -47,8 +47,59 @@ export function ruta(ref) {
   return path.join(dir, archivo);
 }
 
-const cache = new Map(); // clave: origen|ref|campos → { rows }. Vive solo durante un cálculo.
+const cache = new Map(); // clave: origen|ref|campos|rename → Promise<rows>. Vive solo durante un cálculo.
 export const lecturas = []; // registro de la última carga (para la pantalla de estado)
+
+// Lecturas de Oracle en paralelo. Al empezar cada cálculo, precargar() corre el modelo "en seco"
+// para saber qué fuentes pide y las lanza todas juntas (de a ORACLE_CONSULTAS_PARALELAS); el
+// modelo después las toma de la cache. Las vistas más lentas salen primero.
+let descubriendo = null; // [[ref, fields, rename], …] mientras corre el modelo en seco
+const msAnterior = new Map(); // ref → ms de la última lectura (para ordenar la próxima)
+const LENTAS = ['ext:DATA_TKS_SIN_CONDICION.QVD', 'ext:DATA_TKS_PENDIENTES_APLICAR.QVD']; // hasta tener tiempos medidos
+
+let activas = 0;
+const enEspera = [];
+async function enTurno(fn) {
+  if (activas < consultasParalelas()) activas++;
+  else await new Promise((r) => enEspera.push(r)); // el que termina le pasa su lugar
+  try {
+    return await fn();
+  } finally {
+    const siguiente = enEspera.shift();
+    if (siguiente) siguiente();
+    else activas--;
+  }
+}
+
+function claveDe(usarOracle, ref, fields, rename) {
+  return (usarOracle ? 'ora:' : 'qvd:') + ref + '|' + (fields ? fields.join(',') : '*') + '|' + JSON.stringify(rename || {});
+}
+
+async function leer(usarOracle, ref, fields, rename) {
+  if (usarOracle) {
+    return enTurno(async () => {
+      const t0 = Date.now();
+      let rows = await consultar(sqlDe(ref, fields));
+      if (rename && Object.keys(rename).length) {
+        rows = rows.map((r) => {
+          const o = {};
+          for (const [k, v] of Object.entries(r)) o[rename[k] || k] = v;
+          return o;
+        });
+      }
+      const ms = Date.now() - t0;
+      msAnterior.set(ref, ms);
+      lecturas.push({ ref, origen: 'oracle', objeto: ORIGENES[ref].desde.trim().startsWith('(') ? 'consulta' : ORIGENES[ref].desde, registros: rows.length, campos: rows[0] ? Object.keys(rows[0]).length : (fields || []).length, ms, modificado: new Date().toISOString() });
+      return rows;
+    });
+  }
+  const t0 = Date.now();
+  const p = ruta(ref);
+  const s = await stat(p);
+  const r = await readQvd(p, { fields, rename });
+  lecturas.push({ ref, origen: 'qvd', registros: r.header.noOfRecords, campos: fields ? fields.length : r.header.fields.length, ms: Date.now() - t0, modificado: s.mtime.toISOString(), creadoQlik: r.header.createUtcTime });
+  return r.rows;
+}
 
 /**
  * Lee una fuente del modelo. Con origen Oracle, consulta la vista/tabla equivalente
@@ -56,38 +107,51 @@ export const lecturas = []; // registro de la última carga (para la pantalla de
  * @param {string} ref  'base:ARCHIVO.QVD' | 'common:...' | 'ext:...'
  * @param {string[]} [fields]  campos a leer (todos si se omite)
  * @param {Record<string,string>} [rename]
+ * @returns {Promise<object[]>} filas compartidas: el modelo nunca las muta
  */
-export async function qvd(ref, fields, rename) {
-  const usarOracle = origenDatos() === 'oracle' && ORIGENES[ref];
-  const key = (usarOracle ? 'ora:' : 'qvd:') + ref + '|' + (fields ? fields.join(',') : '*') + '|' + JSON.stringify(rename || {});
-  const hit = cache.get(key);
-  if (hit) return hit.rows; // compartidas: no mutar
-  const t0 = Date.now();
-  let rows;
-  if (usarOracle) {
-    const sql = sqlDe(ref, fields);
-    rows = await consultar(sql);
-    if (rename && Object.keys(rename).length) {
-      rows = rows.map((r) => {
-        const o = {};
-        for (const [k, v] of Object.entries(r)) o[rename[k] || k] = v;
-        return o;
-      });
-    }
-    lecturas.push({ ref, origen: 'oracle', objeto: ORIGENES[ref].desde.trim().startsWith('(') ? 'consulta' : ORIGENES[ref].desde, registros: rows.length, campos: rows[0] ? Object.keys(rows[0]).length : (fields || []).length, ms: Date.now() - t0, modificado: new Date().toISOString() });
-  } else {
-    const p = ruta(ref);
-    const s = await stat(p);
-    const r = await readQvd(p, { fields, rename });
-    rows = r.rows;
-    lecturas.push({ ref, origen: 'qvd', registros: r.header.noOfRecords, campos: fields ? fields.length : r.header.fields.length, ms: Date.now() - t0, modificado: s.mtime.toISOString(), creadoQlik: r.header.createUtcTime });
+export function qvd(ref, fields, rename) {
+  if (descubriendo) {
+    descubriendo.push([ref, fields, rename]);
+    return Promise.resolve([]);
   }
-  cache.set(key, { rows });
-  return rows; // compartidas: el modelo nunca muta filas de origen
+  const usarOracle = !!(origenDatos() === 'oracle' && ORIGENES[ref]);
+  const key = claveDe(usarOracle, ref, fields, rename);
+  let p = cache.get(key);
+  if (!p) {
+    p = leer(usarOracle, ref, fields, rename);
+    p.catch(() => {}); // si falla una precarga, el error aparece cuando el modelo la pide
+    cache.set(key, p);
+  }
+  return p;
 }
 
-/** Libera la cache de lecturas (al terminar cada cálculo). */
-export function limpiarCache() {
+/**
+ * Corre `modeloEnSeco` con fuentes vacías para saber qué lecturas hace y lanza en paralelo
+ * las que van a Oracle. Si el modelo falla con datos vacíos, se precargan las descubiertas
+ * hasta ese punto y el resto se lee cuando se pida.
+ */
+export async function precargar(modeloEnSeco) {
+  if (origenDatos() !== 'oracle') return;
+  descubriendo = [];
+  let llamadas;
+  let fallo = null;
+  try {
+    await modeloEnSeco();
+  } catch (err) {
+    fallo = err; // seguimos con lo descubierto hasta acá
+  } finally {
+    llamadas = descubriendo;
+    descubriendo = null;
+  }
+  const peso = ([ref]) => msAnterior.get(ref) ?? (LENTAS.includes(ref) ? 1e9 - LENTAS.indexOf(ref) : 0);
+  const aOracle = llamadas.filter(([ref]) => ORIGENES[ref]).sort((a, b) => peso(b) - peso(a));
+  for (const [ref, fields, rename] of aOracle) qvd(ref, fields, rename);
+  console.log(`[fuentes] precarga: ${aOracle.length} consultas a Oracle, de a ${consultasParalelas()}` + (fallo ? ` (modelo en seco cortó: ${fallo.message})` : ''));
+}
+
+/** Espera las lecturas en curso y libera la cache (al terminar cada cálculo). */
+export async function limpiarCache() {
+  await Promise.allSettled([...cache.values()]);
   cache.clear();
 }
 
@@ -96,6 +160,7 @@ export function limpiarCache() {
  * Si el archivo no existe devuelve [] y lo registra (QlikView fallaría; acá seguimos).
  */
 export async function excel(ref, hoja) {
+  if (descubriendo) return [];
   const p = ruta(ref);
   let s;
   try {

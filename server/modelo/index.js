@@ -8,8 +8,15 @@ import { adicionales } from './adicionales.js';
 import { pendLiquidar, excluyeCobroGastos } from './pendLiquidar.js';
 import { maestroConfirmaciones, pendFacturar, pendAplicar } from './pendFacturar.js';
 import { sinCondicion, estados } from './sinCondicion.js';
+import { precargar } from '../lib/fuentes.js';
 
 export async function construirModelo({ log, hoy = new Date() }) {
+  // Lanza todas las consultas a Oracle juntas; calcular() las va tomando a medida que las necesita.
+  await precargar(() => calcular({ log: () => {}, hoy }));
+  return calcular({ log, hoy });
+}
+
+async function calcular({ log, hoy }) {
   const ticketsCondiciones = await main23({ log });
   const ad = await adicionales({ log });
   const ticketsAux = await excluyeCobroGastos();

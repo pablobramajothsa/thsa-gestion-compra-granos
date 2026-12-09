@@ -10,6 +10,12 @@ import { credencialesOracle, hayCredenciales } from './secretos.js';
 let pool = null;
 let clienteIniciado = false;
 
+/** Cuántas consultas a Oracle corren a la vez en cada cálculo (ORACLE_CONSULTAS_PARALELAS, 4 por defecto). */
+export function consultasParalelas() {
+  const n = Number(process.env.ORACLE_CONSULTAS_PARALELAS);
+  return Number.isInteger(n) && n >= 1 ? n : 4;
+}
+
 export function oracleConfigurado() {
   return hayCredenciales();
 }
@@ -26,7 +32,7 @@ async function obtenerPool() {
     password: cred.password,
     connectString: cred.connectString,
     poolMin: 0,
-    poolMax: 4,
+    poolMax: Math.max(4, consultasParalelas()),
     poolIncrement: 1,
   });
   return pool;

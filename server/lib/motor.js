@@ -56,7 +56,7 @@ export function refrescar() {
         lecturas: [...lecturas],
       };
     } finally {
-      limpiarCache();
+      await limpiarCache();
       estado.corriendo = null;
     }
     return estado.ultimo;

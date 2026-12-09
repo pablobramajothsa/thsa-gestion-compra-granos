@@ -53,6 +53,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# git, npm y node escriben en UTF-8; sin esto PowerShell 5.1 los lee con la página OEM (acentos rotos)
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 
 function Write-Paso([string]$t) { Write-Host ''; Write-Host "==> $t" -ForegroundColor Green }
 function Write-Aviso([string]$t) { Write-Host "    ATENCION: $t" -ForegroundColor Yellow }
@@ -260,7 +262,7 @@ Write-Host "Instalación completa ($commit)." -ForegroundColor Green
 Write-Host "  App:    http://$($env:COMPUTERNAME):$Puerto"
 Write-Host "  Logs:   $logs"
 Write-Host "  Tarea:  '$NombreTarea' (arranca con Windows; se reinicia si se cae)"
-Write-Host '  El primer cálculo de datos tarda unos 3 minutos.'
+Write-Host '  El primer cálculo de datos tarda 1 a 2 minutos.'
 if ($Escucha -ne '127.0.0.1') {
   Write-Aviso 'La app todavía no pide usuario: cualquiera en la red que llegue al puerto puede ver los reportes.'
 }
