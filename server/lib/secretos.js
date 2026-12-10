@@ -1,22 +1,24 @@
-// Credenciales de Oracle cifradas con DPAPI de Windows (scripts/proteger-credenciales.ps1).
-// El .env guarda ORACLE_USER_CIFRADO / ORACLE_PASSWORD_CIFRADO; se descifran en memoria al
-// conectar y nunca se escriben en logs ni en disco. Solo la misma cuenta de Windows (ámbito
-// Usuario) o la misma PC (ámbito Maquina) puede descifrarlas.
+// Secretos cifrados con DPAPI de Windows.
+// - Credenciales de Oracle (scripts/proteger-credenciales.ps1): el .env guarda ORACLE_USER_CIFRADO /
+//   ORACLE_PASSWORD_CIFRADO; se descifran en memoria al conectar y nunca se escriben en logs ni en disco.
+// - Secretos que la app guarda en su base (secreto de Entra, clave de firma de sesiones): cifrar() /
+//   descifrar() con el mismo ámbito.
+// Solo la misma cuenta de Windows (ámbito Usuario) o la misma PC (ámbito Maquina) puede descifrarlos.
 
 import { spawnSync } from 'node:child_process';
 
 const ENTROPIA = 'thsa-gestion-compras-granos';
 
-function descifrarDpapi(base64, ambito) {
-  if (process.platform !== 'win32') throw new Error('Las credenciales cifradas con DPAPI solo se pueden leer en Windows.');
+/** Corre ProtectedData.Protect/Unprotect en PowerShell. Entrada y salida en base64 por stdin/stdout. */
+function dpapi(operacion, base64, ambito) {
+  if (process.platform !== 'win32') throw new Error('Los secretos cifrados con DPAPI solo se pueden usar en Windows.');
   const scope = ambito === 'Maquina' ? 'LocalMachine' : 'CurrentUser';
-  // El texto cifrado viaja por stdin; el resultado vuelve por stdout en base64.
   const script = [
     '$ErrorActionPreference="Stop"',
     'Add-Type -AssemblyName System.Security',
     '$b=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim())',
     `$e=[Text.Encoding]::UTF8.GetBytes('${ENTROPIA}')`,
-    `$p=[Security.Cryptography.ProtectedData]::Unprotect($b,$e,[Security.Cryptography.DataProtectionScope]::${scope})`,
+    `$p=[Security.Cryptography.ProtectedData]::${operacion}($b,$e,[Security.Cryptography.DataProtectionScope]::${scope})`,
     '[Console]::Out.Write([Convert]::ToBase64String($p))',
   ].join(';');
   const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
@@ -25,13 +27,57 @@ function descifrarDpapi(base64, ambito) {
     windowsHide: true,
     timeout: 30000,
   });
-  if (r.status !== 0) {
+  if (r.status !== 0) return null;
+  return r.stdout.trim();
+}
+
+function descifrarDpapi(base64, ambito) {
+  const r = dpapi('Unprotect', base64, ambito);
+  if (r === null) {
     throw new Error(
       'No se pudieron descifrar las credenciales de Oracle. Se cifraron con otra cuenta de Windows o en otra PC: ' +
         'volvé a correr scripts\\proteger-credenciales.ps1 en este equipo.',
     );
   }
-  return Buffer.from(r.stdout.trim(), 'base64').toString('utf8');
+  return Buffer.from(r, 'base64').toString('utf8');
+}
+
+/** Ámbito DPAPI de los secretos que guarda la app: el mismo de las credenciales de Oracle. */
+function ambitoApp() {
+  return process.env.ORACLE_CIFRADO_AMBITO || 'Usuario';
+}
+
+// Fuera de Windows (o en las pruebas) no hay DPAPI: se guarda marcado como "plano:".
+const SIN_DPAPI = () => process.platform !== 'win32' || process.env.NODE_ENV === 'test';
+
+/** Cifra un texto para guardarlo en la base. Devuelve "dpapi:<base64>". */
+export function cifrar(texto) {
+  if (SIN_DPAPI()) return 'plano:' + Buffer.from(texto, 'utf8').toString('base64');
+  const r = dpapi('Protect', Buffer.from(texto, 'utf8').toString('base64'), ambitoApp());
+  if (r === null) throw new Error('No se pudo cifrar el secreto con DPAPI.');
+  return 'dpapi:' + r;
+}
+
+// Descifrar con DPAPI lanza un PowerShell (~0,3 s): se recuerda el resultado por texto cifrado.
+const descifrados = new Map();
+
+/**
+ * Descifra lo que devolvió cifrar() ("dpapi:…" o "plano:…"). Lanza un error claro si se cifró en
+ * otra PC o con otra cuenta. `ambito` permite leer valores del .env cifrados por el instalador.
+ */
+export function descifrar(guardado, ambito = ambitoApp()) {
+  const clave = ambito + '|' + guardado;
+  if (descifrados.has(clave)) return descifrados.get(clave);
+  const [tipo, datos] = String(guardado).split(/:(.*)/s);
+  let texto;
+  if (tipo === 'plano') texto = Buffer.from(datos, 'base64').toString('utf8');
+  else if (tipo === 'dpapi') {
+    const r = dpapi('Unprotect', datos, ambito);
+    if (r === null) throw new Error('No se pudo descifrar un secreto guardado: se cifró con otra cuenta de Windows o en otra PC. Volvé a cargarlo.');
+    texto = Buffer.from(r, 'base64').toString('utf8');
+  } else throw new Error('Formato de secreto desconocido.');
+  descifrados.set(clave, texto);
+  return texto;
 }
 
 let cache = null;

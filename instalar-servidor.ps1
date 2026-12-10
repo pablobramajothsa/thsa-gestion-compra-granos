@@ -5,19 +5,22 @@
 
 .DESCRIPTION
   Pasos:
-    1. Verifica permisos de administrador, git, Node.js (>= 20) y el cliente Oracle
+    1. Verifica permisos de administrador, git, Node.js (>= 22.13) y el cliente Oracle
        (la base ALG es 11.2 y necesita el cliente instalado).
     2. Clona el repositorio (o lo actualiza si ya existe) en la carpeta de destino.
     3. Instala las dependencias de producción (npm ci).
     4. Crea server\.env a partir de .env.example (solo la primera vez) y pide usuario y
        contraseña de Oracle, que quedan cifrados con DPAPI ámbito Maquina.
+       Con -UrlPublica / -EntraTenantId / -EntraClientId / -CargarSecretoEntra / -SuperAdmin deja
+       configurado el ingreso con Microsoft (el secreto también queda cifrado con DPAPI).
     5. Prueba la conexión a Oracle.
     6. Registra una tarea programada que arranca la app al iniciar Windows y la reinicia si
        se cae; opcionalmente abre el puerto en el firewall.
     7. Arranca la app y espera a que responda.
 
   Volver a correrlo actualiza el código, las dependencias y reinicia la app; no toca el .env
-  ni las credenciales (usar -RecargarCredenciales para cambiarlas).
+  ni las credenciales (usar -RecargarCredenciales para cambiarlas). Los usuarios de la app y la
+  configuración cargada desde la pantalla viven en server\data (tampoco se tocan).
 
 .PARAMETER RepoUrl
   URL del repositorio git (https o ssh).
@@ -27,8 +30,18 @@
   \\SRV-QV\D-QV\QLIKVIEW\APPS\INTERFACES (planillas Excel). Si se omite, corre como SYSTEM,
   que accede a la red con la cuenta del equipo.
 
+.PARAMETER UrlPublica
+  URL https con la que entran los usuarios (ej. https://testappgcg.tomashnos.com.ar). Con ella se
+  arma la URI de retorno de Microsoft: <UrlPublica>/api/auth/entra/callback.
+
+.PARAMETER SuperAdmin
+  Correo de quien queda administrador en su primer ingreso con Microsoft (si todavía no existe).
+
+.PARAMETER CargarSecretoEntra
+  Pide el Valor del secreto de cliente de Entra por teclado y lo guarda cifrado (DPAPI Maquina).
+
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File instalar-servidor.ps1 -RepoUrl https://gitlab.tomashnos.com.ar/sistemas/gestion-compras-granos.git -Cuenta TOMASHNOS\svc_compras -AbrirFirewall
+  powershell -ExecutionPolicy Bypass -File instalar-servidor.ps1 -RepoUrl https://github.com/pablobramajothsa/thsa-gestion-compra-granos.git -Puerto 3011 -Cuenta TOMASHNOS\svc_compras -AbrirFirewall -UrlPublica https://testappgcg.tomashnos.com.ar -EntraTenantId <guid> -EntraClientId <guid> -CargarSecretoEntra -SuperAdmin nombre.apellido@tomashnos.com.ar
 
 .EXAMPLE
   # Actualizar una instalación existente
@@ -48,7 +61,12 @@ param(
   [int]$MemoriaMB = 8192,
   [switch]$AbrirFirewall,
   [switch]$RecargarCredenciales,
-  [switch]$InstalarPrerequisitos
+  [switch]$InstalarPrerequisitos,
+  [string]$UrlPublica,
+  [string]$SuperAdmin,
+  [string]$EntraTenantId,
+  [string]$EntraClientId,
+  [switch]$CargarSecretoEntra
 )
 
 $ErrorActionPreference = 'Stop'
@@ -97,15 +115,24 @@ if ($InstalarPrerequisitos) {
   if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Stop-Instalacion 'No está winget; instalá Git y Node.js LTS a mano.' }
   if (-not (Get-Command git -ErrorAction SilentlyContinue)) { winget install --id Git.Git -e --silent --accept-package-agreements --accept-source-agreements }
   if (-not (Get-Command node -ErrorAction SilentlyContinue)) { winget install --id OpenJS.NodeJS.LTS -e --silent --accept-package-agreements --accept-source-agreements }
+  elseif ([version](& node -p 'process.versions.node') -lt [version]'22.13.0') { winget upgrade --id OpenJS.NodeJS.LTS -e --silent --accept-package-agreements --accept-source-agreements }
   Update-RutaSistema
 }
 
 $git = Get-Command git -ErrorAction SilentlyContinue
 if (-not $git) { Stop-Instalacion 'Falta git (https://git-scm.com). O corré con -InstalarPrerequisitos.' }
 $node = Get-Command node -ErrorAction SilentlyContinue
-if (-not $node) { Stop-Instalacion 'Falta Node.js 20 o superior (https://nodejs.org). O corré con -InstalarPrerequisitos.' }
+if (-not $node) { Stop-Instalacion 'Falta Node.js 22.13 o superior (https://nodejs.org). O corré con -InstalarPrerequisitos.' }
 $versionNode = (& node -p 'process.versions.node')
-if ([int]($versionNode.Split('.')[0]) -lt 20) { Stop-Instalacion "Node.js $versionNode es viejo: se necesita 20 o superior." }
+# 22.13: primera versión con SQLite incluido sin opciones experimentales (usuarios de la app)
+if ([version]$versionNode -lt [version]'22.13.0') { Stop-Instalacion "Node.js $versionNode es viejo: se necesita 22.13 o superior (la versión LTS actual). Corré con -InstalarPrerequisitos para actualizarlo." }
+$guid = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+if ($EntraTenantId -and $EntraTenantId -notmatch $guid) { Stop-Instalacion '-EntraTenantId tiene que ser un GUID (Id. de directorio).' }
+if ($EntraClientId -and $EntraClientId -notmatch $guid) { Stop-Instalacion '-EntraClientId tiene que ser un GUID (Id. de aplicación).' }
+if ($UrlPublica) {
+  $UrlPublica = $UrlPublica.TrimEnd('/')
+  if ($UrlPublica -notmatch '^https://[^/]+$') { Stop-Instalacion '-UrlPublica tiene que ser https://<host>, sin ruta (Microsoft exige https).' }
+}
 Write-Host "    git $((& git --version) -replace 'git version ','') · Node.js $versionNode"
 
 # Cliente Oracle: oci.dll en la carpeta indicada, en el PATH o en las rutas habituales.
@@ -175,6 +202,28 @@ Set-ValorEnv 'HOST' $Escucha
 Set-ValorEnv 'PORT' $Puerto
 Set-ValorEnv 'ORACLE_CONNECT' $OracleConnect
 Set-ValorEnv 'ORACLE_CLIENT_DIR' $OracleClientDir
+if ($UrlPublica) { Set-ValorEnv 'APP_BASE_URL' $UrlPublica }
+if ($EntraTenantId) { Set-ValorEnv 'ENTRA_TENANT_ID' $EntraTenantId }
+if ($EntraClientId) { Set-ValorEnv 'ENTRA_CLIENT_ID' $EntraClientId }
+if ($SuperAdmin) { Set-ValorEnv 'SUPER_ADMIN_INICIAL' $SuperAdmin.Trim().ToLower() }
+if ($CargarSecretoEntra) {
+  Add-Type -AssemblyName System.Security
+  $s = Read-Host 'Valor del secreto de cliente de Entra (no el Id.)' -AsSecureString
+  $p = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)
+  try { $texto = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($p) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p) }
+  if (-not $texto) { Stop-Instalacion 'El secreto está vacío.' }
+  $entropia = [Text.Encoding]::UTF8.GetBytes('thsa-gestion-compras-granos')
+  $cif = [Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($texto), $entropia, [Security.Cryptography.DataProtectionScope]::LocalMachine)
+  $texto = $null
+  Set-ValorEnv 'ENTRA_CLIENT_SECRET_CIFRADO' ([Convert]::ToBase64String($cif))
+  Write-Host '    Secreto de Entra guardado cifrado (DPAPI, ámbito Maquina).'
+}
+
+# Base de la app (usuarios y configuración de Microsoft): solo administradores, SYSTEM y la cuenta del servicio.
+$datos = Join-Path $server 'data'
+New-Item -ItemType Directory -Force -Path $datos | Out-Null
+& icacls $datos /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' | Out-Null
+if ($Cuenta) { & icacls $datos /grant:r "${Cuenta}:(OI)(CI)M" | Out-Null }
 
 # Restringir el .env: solo administradores, SYSTEM y la cuenta del servicio.
 & icacls $envFile /inheritance:r /grant:r '*S-1-5-32-544:F' '*S-1-5-18:F' | Out-Null
@@ -249,7 +298,7 @@ if ($AbrirFirewall) {
 Write-Paso 'Arrancando la app'
 # ---------------------------------------------------------------------------
 Start-ScheduledTask -TaskName $NombreTarea
-$url = "http://127.0.0.1:$Puerto/api/estado"
+$url = "http://127.0.0.1:$Puerto/api/auth/entra/estado"
 $listo = $false
 for ($i = 0; $i -lt 30; $i++) {
   Start-Sleep -Seconds 2
@@ -257,12 +306,21 @@ for ($i = 0; $i -lt 30; $i++) {
 }
 if (-not $listo) { Stop-Instalacion "La app no respondió en $url. Revisá $logs." }
 
+$sso = $false
+try { $sso = (Invoke-RestMethod -Uri $url -TimeoutSec 5).configurado } catch { }
+
 Write-Host ''
 Write-Host "Instalación completa ($commit)." -ForegroundColor Green
 Write-Host "  App:    http://$($env:COMPUTERNAME):$Puerto"
+if ($UrlPublica) { Write-Host "          $UrlPublica (URI de retorno para Entra: $UrlPublica/api/auth/entra/callback)" }
 Write-Host "  Logs:   $logs"
 Write-Host "  Tarea:  '$NombreTarea' (arranca con Windows; se reinicia si se cae)"
 Write-Host '  El primer cálculo de datos tarda 1 a 2 minutos.'
-if ($Escucha -ne '127.0.0.1') {
-  Write-Aviso 'La app todavía no pide usuario: cualquiera en la red que llegue al puerto puede ver los reportes.'
+if ($sso) {
+  Write-Host '  Ingreso con Microsoft: activo.'
+  $inicial = Select-String -LiteralPath $envFile -Pattern '^SUPER_ADMIN_INICIAL=(.+)$' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Select-Object -First 1
+  if ($inicial) { Write-Host "  Primer administrador: $inicial (queda admin en su primer ingreso con Microsoft)." }
+} else {
+  Write-Aviso 'El ingreso con Microsoft no está configurado: solo entra quien tenga usuario y contraseña.'
+  Write-Host "    Primer administrador con contraseña: cd $server ; node scripts\crear-usuario.js <correo> `"<Nombre>`""
 }

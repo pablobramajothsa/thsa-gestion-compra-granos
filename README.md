@@ -61,6 +61,9 @@ por teclado (o toma los que haya en el `.env`) y los guarda cifrados con DPAPI d
 `node scripts\probar-oracle.js` verifica la conexión y el acceso a cada vista sin mostrar
 credenciales. Con `ORIGEN_DATOS=qvd` la app vuelve a leer los QVD de QlikView (útil para comparar).
 
+La primera vez, crear un administrador con contraseña: `node scripts\crear-usuario.js
+<correo> "<Nombre>"` (o configurar Microsoft y usar `SUPER_ADMIN_INICIAL`, ver «Acceso»).
+
 Abrir <http://127.0.0.1:3010>. Al arrancar calcula todo (alrededor de 1 minuto: las consultas a Oracle corren de a 4 en paralelo) y después recalcula
 cada `REFRESCO_MINUTOS` (60 por defecto) o con el botón **Recalcular ahora** de la barra superior.
 Usa hasta ~4 GB de memoria durante el cálculo; el `start` ya reserva 8 GB de heap.
@@ -95,14 +98,33 @@ registra la tarea "Gestion Compras de Granos"; la arranca y espera a que respond
   Git y Node.js LTS con winget si faltan).
 - Logs en `C:\Apps\gestion-compras-granos\logs`, un archivo por arranque.
 - El servidor necesita ~4 GB de memoria libre durante cada cálculo.
-- La app todavía no pide usuario: con `-Escucha 0.0.0.0` cualquiera en la red que llegue al
-  puerto ve los reportes. Restringir con el firewall hasta que se agregue el acceso con SSO.
+- **Ingreso con Microsoft:** agregar `-UrlPublica https://testappgcg.tomashnos.com.ar
+  -EntraTenantId <guid> -EntraClientId <guid> -CargarSecretoEntra -SuperAdmin <correo>` (ver
+  [docs/acceso-microsoft.md](docs/acceso-microsoft.md)). Requiere Node.js 22.13 o superior.
+
+## Acceso
+
+Ingreso con la cuenta de Microsoft 365 de la empresa, según el *Estándar SSO Microsoft THSA*
+(rutas `/api/auth/entra/*`, alta desde el directorio, configuración en **Administrar → Microsoft
+(SSO)**). Microsoft dice quién es la persona; la app decide si entra: solo quien un administrador
+dio de alta, con su rol (**Administrador**: además de los reportes, Usuarios y Microsoft (SSO);
+**Consulta**: los reportes). El usuario y contraseña propio sigue disponible (para quien no tiene
+cuenta de la empresa o mientras no esté configurado Microsoft).
+
+Registro en Entra, primer administrador, altas, bajas y errores:
+[docs/acceso-microsoft.md](docs/acceso-microsoft.md). Pruebas: `npm test` (contra un Microsoft falso).
 
 ## Arquitectura
 
 ```
 server/
-  server.js            Express: /api/estado, /api/refrescar, /api/reportes, /api/reportes/:id y la app estática
+  server.js            Pone a escuchar la app y programa los recálculos
+  app.js               Express: ingreso, administración, /api/estado, /api/refrescar, /api/reportes y la app estática
+  rutas/auth.js        /api/auth/entra/{estado,inicio,callback,cliente}, /api/auth/login, /api/me
+  rutas/admin.js       /api/usuarios, /api/admin/entra-config, /api/admin/entra/directorio
+  lib/entraId.js       Servicio Entra: config, URL de Microsoft, canje con PKCE, validación del id_token, Graph
+  lib/sesion.js        JWT propio (24 h), contraseñas (scrypt), requiereUsuario / requiereRol
+  lib/db.js            SQLite (server/data/gcg.db): usuarios y config
   lib/qvd.js           Lector de QVD (encabezado XML, tablas de símbolos, índice por bits)
   lib/qlik.js          Semántica de Qlik: joins por campos comunes, NULL, &, Num(), fechas seriales…
   lib/fuentes.js       Lectura de cada fuente: Oracle si tiene equivalente, si no QVD; Excel manuales
@@ -116,10 +138,13 @@ server/
   scripts/inspeccionar.js  Muestra encabezado y primeras filas de un QVD
   scripts/proteger-credenciales.ps1  Cifra usuario y contraseña de Oracle en el .env
   scripts/probar-oracle.js       Prueba conexión y acceso a las vistas
+  scripts/crear-usuario.js       Alta de un usuario por consola (primer administrador sin Microsoft)
+  test/sso.test.js               Pruebas del ingreso y la gestión con un Microsoft falso
   scripts/comparar-origenes.js   Compara columnas y filas de cada QVD con su origen Oracle
   scripts/sql-extractores.js, mapa-oracle.js  Extraen el SQL de los extractores QlikView
 app/
   index.html, js/app.js, css/app.css   Front-end sin dependencias (shell TH)
+  login.html, js/login.js, js/sesion.js, js/admin.js   Ingreso, sesión y pantallas de Administrar
   th/                  th-app.css, th-app.js, logos y fuente Catamaran
 docs/
   analisis-script-parte1.md   LoadScript líneas 1-1686 (lo implementado)
@@ -142,7 +167,7 @@ Las correcciones se deciden con negocio una vez aceptada la paridad.
    Liquidaciones, Pend. Certificar.
 3. **ABM** para reemplazar las planillas manuales (observaciones, pendientes de facturar,
    pendientes de aplicar excluidas).
-4. **Acceso con usuario** (SSO como en las otras apps TH) y despliegue en servidor.
+4. ~~Acceso con usuario (SSO) y despliegue en servidor~~: hecho (ver «Acceso»).
 5. Reemplazo de las salidas que hoy consumen otros procesos (QVD `*_NEW`,
    `DATA_PENDIENTE_FACTURAR_CONCILIA_INFO`, el Excel "PENDIENTE DE LIQUIDAR.xls").
 

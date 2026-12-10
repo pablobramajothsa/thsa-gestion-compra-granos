@@ -1,6 +1,10 @@
 // Gestión de Compras de Granos — front-end.
 // Navegación por hash (#/reporte/<id>), vista genérica de reporte con KPIs,
 // filtros, búsqueda, orden, paginación y exportación a CSV.
+// Requiere sesión (js/sesion.js); Administrar solo para el rol admin (js/admin.js).
+
+import { api, getToken, irAlLogin, salir } from './sesion.js';
+import { vistaUsuarios, vistaSso } from './admin.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const contenido = $('#contenido');
@@ -50,12 +54,7 @@ export function formatear(v, tipo) {
 
 const NUMERICOS = new Set(['kilos', 'entero', 'decimal', 'pesos', 'dolares', 'porcentaje', 'dias']);
 
-async function api(url, opts) {
-  const r = await fetch(url, opts);
-  const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(body.error || `Error ${r.status}`), { status: r.status });
-  return body;
-}
+let yo = null; // usuario de la sesión ({ id, email, nombre, rol, … })
 
 // ---------------- Estado de datos (chip de la topbar) ----------------
 
@@ -430,10 +429,43 @@ function router() {
   const m = h.match(/^#\/reporte\/([\w-]+)/);
   if (m) return vistaReporte(m[1]);
   if (h === '#/estado') return vistaEstado();
+  if (yo.rol === 'admin' && h === '#/admin/usuarios') {
+    setTitulo(['Administrar'], 'Usuarios');
+    return vistaUsuarios(contenido, yo);
+  }
+  if (yo.rol === 'admin' && h === '#/admin/sso') {
+    setTitulo(['Administrar'], 'Microsoft (SSO)');
+    return vistaSso(contenido);
+  }
   return vistaInicio();
 }
 
-window.addEventListener('hashchange', router);
-actualizarChip();
-setInterval(actualizarChip, 60000);
-router();
+// ---------------- Sesión ----------------
+
+const NOMBRE_ROL = { admin: 'Administrador', consulta: 'Consulta' };
+
+function pintarUsuario() {
+  const inicial = (yo.nombre || yo.email).trim().charAt(0).toUpperCase();
+  $('#usuario').innerHTML = `
+    <span class="th-avatar" aria-hidden="true">${esc(inicial)}</span>
+    <span class="th-user__info"><span class="th-user__name" title="${esc(yo.email)}">${esc(yo.nombre)}</span><span class="th-user__role">${esc(NOMBRE_ROL[yo.rol] || yo.rol)}</span></span>
+    <button class="th-iconbtn th-iconbtn--sidebar th-user__action" type="button" id="btn-salir" aria-label="Cerrar sesión" title="Cerrar sesión"><svg class="th-icon"><use href="#i-salir"/></svg></button>`;
+  $('#btn-salir').addEventListener('click', salir);
+  document.querySelectorAll('[data-solo-admin]').forEach((el) => (el.hidden = yo.rol !== 'admin'));
+}
+
+async function iniciar() {
+  if (!getToken()) return irAlLogin();
+  try {
+    yo = await api('/api/me');
+  } catch {
+    return; // api() ya mandó al ingreso si la sesión no vale
+  }
+  pintarUsuario();
+  window.addEventListener('hashchange', router);
+  actualizarChip();
+  setInterval(actualizarChip, 60000);
+  router();
+}
+
+iniciar();
