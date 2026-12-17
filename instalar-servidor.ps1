@@ -37,6 +37,11 @@
 .PARAMETER SuperAdmin
   Correo de quien queda administrador en su primer ingreso con Microsoft (si todavía no existe).
 
+.PARAMETER AdminInicial
+  Correo de un administrador que entra con usuario y contraseña (pide la contraseña por teclado).
+  Sirve para entrar antes de tener Microsoft configurado y activarlo después desde
+  Administrar → Microsoft (SSO). Si el usuario ya existe, le cambia la contraseña y lo reactiva.
+
 .PARAMETER CargarSecretoEntra
   Pide el Valor del secreto de cliente de Entra por teclado y lo guarda cifrado (DPAPI Maquina).
 
@@ -64,6 +69,8 @@ param(
   [switch]$InstalarPrerequisitos,
   [string]$UrlPublica,
   [string]$SuperAdmin,
+  [string]$AdminInicial,
+  [string]$AdminNombre,
   [string]$EntraTenantId,
   [string]$EntraClientId,
   [switch]$CargarSecretoEntra
@@ -238,6 +245,25 @@ if (-not $tieneCifradas -or $RecargarCredenciales) {
   Write-Host '    Credenciales cifradas ya cargadas (usar -RecargarCredenciales para cambiarlas).'
 }
 
+if ($AdminInicial) {
+  $AdminInicial = $AdminInicial.Trim().ToLower()
+  if ($AdminInicial -notmatch '^[^\s@]+@[^\s@]+\.[^\s@]+$') { Stop-Instalacion '-AdminInicial tiene que ser un correo.' }
+  if (-not $AdminNombre) { $AdminNombre = $AdminInicial.Split('@')[0] }
+  Write-Host "    Administrador con contraseña: $AdminInicial"
+  $s1 = Read-Host 'Contraseña para ese usuario (mínimo 10 caracteres)' -AsSecureString
+  $s2 = Read-Host 'Repetila' -AsSecureString
+  $leer = { param($ss) $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($ss); try { [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) } }
+  $p1 = & $leer $s1; $p2 = & $leer $s2
+  if ($p1 -cne $p2) { Stop-Instalacion 'Las contraseñas no coinciden.' }
+  if ($p1.Length -lt 10) { Stop-Instalacion 'La contraseña tiene que tener al menos 10 caracteres.' }
+  $OutputEncoding = New-Object Text.UTF8Encoding($false)
+  Push-Location $server
+  try {
+    $p1 | & node scripts/crear-usuario.js $AdminInicial $AdminNombre --rol admin --password-stdin
+    if ($LASTEXITCODE -ne 0) { Stop-Instalacion 'No se pudo crear el administrador.' }
+  } finally { Pop-Location; $p1 = $null; $p2 = $null }
+}
+
 # ---------------------------------------------------------------------------
 Write-Paso 'Probando la conexión a Oracle'
 # ---------------------------------------------------------------------------
@@ -322,5 +348,6 @@ if ($sso) {
   if ($inicial) { Write-Host "  Primer administrador: $inicial (queda admin en su primer ingreso con Microsoft)." }
 } else {
   Write-Aviso 'El ingreso con Microsoft no está configurado: solo entra quien tenga usuario y contraseña.'
-  Write-Host "    Primer administrador con contraseña: cd $server ; node scripts\crear-usuario.js <correo> `"<Nombre>`""
+  if ($AdminInicial) { Write-Host "  Entrá con $AdminInicial y su contraseña; Microsoft se activa desde Administrar -> Microsoft (SSO)." }
+  else { Write-Host "    Para entrar, creá un administrador: volvé a correr con -AdminInicial <correo>." }
 }

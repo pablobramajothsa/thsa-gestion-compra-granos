@@ -4,6 +4,7 @@
 //   node scripts/crear-usuario.js <correo> "<Nombre y apellido>" [--rol admin|consulta] [--sin-password]
 //
 // --sin-password: el usuario entra solo con Microsoft (requiere el SSO configurado).
+// --password-stdin: lee la contraseña de la entrada estándar (lo usa instalar-servidor.ps1).
 // Si el correo ya existe, le cambia la contraseña (y el rol, si se pasa --rol).
 
 import '../lib/env.js';
@@ -17,6 +18,7 @@ const opcion = (n) => {
   return i >= 0 ? args.splice(i, 2)[1] : undefined;
 };
 const sinPassword = args.includes('--sin-password') ? (args.splice(args.indexOf('--sin-password'), 1), true) : false;
+const desdeStdin = args.includes('--password-stdin') ? (args.splice(args.indexOf('--password-stdin'), 1), true) : false;
 const rol = opcion('--rol');
 const [email, nombre] = args;
 
@@ -43,9 +45,22 @@ function pedirOculto(pregunta) {
   });
 }
 
+async function leerStdin() {
+  let s = '';
+  for await (const d of process.stdin) s += d;
+  return s.replace(/\r?\n$/, '');
+}
+
 abrirDb();
 let hash = null;
-if (!sinPassword) {
+if (!sinPassword && desdeStdin) {
+  const p = await leerStdin();
+  if (!passwordValida(p)) {
+    console.error('La contraseña tiene que tener al menos 10 caracteres.');
+    process.exit(1);
+  }
+  hash = await hashPassword(p);
+} else if (!sinPassword) {
   const p1 = await pedirOculto('Contraseña (mínimo 10 caracteres): ');
   const p2 = await pedirOculto('Repetila: ');
   if (p1 !== p2) {

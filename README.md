@@ -98,7 +98,10 @@ registra la tarea "Gestion Compras de Granos"; la arranca y espera a que respond
   Git y Node.js LTS con winget si faltan).
 - Logs en `C:\Apps\gestion-compras-granos\logs`, un archivo por arranque.
 - El servidor necesita ~4 GB de memoria libre durante cada cálculo.
-- **Ingreso con Microsoft:** agregar `-UrlPublica https://testappgcg.tomashnos.com.ar
+- **Entrar primero con usuario y contraseña:** agregar `-AdminInicial <correo>` (pide la
+  contraseña por teclado y crea ese administrador). Después se activa Microsoft desde
+  **Administrar → Microsoft (SSO)**, sin reinstalar.
+- **Ingreso con Microsoft desde la instalación:** agregar `-UrlPublica https://testappgcg.tomashnos.com.ar
   -EntraTenantId <guid> -EntraClientId <guid> -CargarSecretoEntra -SuperAdmin <correo>` (ver
   [docs/acceso-microsoft.md](docs/acceso-microsoft.md)). Requiere Node.js 22.13 o superior.
 

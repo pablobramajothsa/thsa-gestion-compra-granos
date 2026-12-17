@@ -88,7 +88,23 @@ Los valores **no se mandan por chat, mail ni Teams**: se cargan directo en el se
 
 ### 2. Cargar los datos en el servidor
 
-Opción A, al instalar o actualizar (el secreto se pide por teclado y queda cifrado con DPAPI):
+**Camino recomendado: entrar primero con usuario y contraseña y activar Microsoft después.**
+
+1. Actualizar el servidor creando un administrador con contraseña (la pide por teclado):
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File C:\Apps\gestion-compras-granos\instalar-servidor.ps1 -RepoUrl https://github.com/pablobramajothsa/thsa-gestion-compra-granos.git -Puerto 3011 -Cuenta DOMINIO\cuenta_servicio -AbrirFirewall -AdminInicial <tu correo>
+   ```
+
+2. Entrar con ese correo y contraseña. La app funciona completa, solo que sin Microsoft.
+3. Cuando Entra esté registrado: **Administrar → Microsoft (SSO)**, cargar inquilino, aplicación,
+   secreto, `https://testappgcg.tomashnos.com.ar` y el vencimiento, **Guardar** y **Probar
+   configuración**. Vale al instante, sin reiniciar.
+4. Cerrar sesión: aparece **Entrar con Microsoft**. Si tu correo de la app es el de tu cuenta de
+   Microsoft, al entrar así queda vinculada y podés seguir usando cualquiera de las dos formas
+   (o quitarte la contraseña desde Usuarios).
+
+Opción A, todo en la instalación o actualizar (el secreto se pide por teclado y queda cifrado con DPAPI):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File C:\Apps\gestion-compras-granos\instalar-servidor.ps1 -RepoUrl https://github.com/pablobramajothsa/thsa-gestion-compra-granos.git -Puerto 3011 -Cuenta DOMINIO\cuenta_servicio -AbrirFirewall -UrlPublica https://testappgcg.tomashnos.com.ar -EntraTenantId <Id. de directorio> -EntraClientId <Id. de aplicación> -CargarSecretoEntra -SuperAdmin <correo del primer administrador>
